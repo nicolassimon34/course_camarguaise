@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-950 text-slate-100 select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Course Camarguaise Mobile - Chrono & Bilan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter & Roboto Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Roboto+Mono:wght@700;900&display=swap" rel="stylesheet">
+    <!-- html2canvas pour l'exportation en JPEG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .digital-font {
+            font-family: 'Roboto Mono', monospace;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .btn-touch-active:active {
+            transform: scale(0.96);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Style spécifique pour que l'input date soit bien visible et cliquable sur mobile */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+            padding: 4px;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+
+    <!-- HEADER TOP BAR -->
+    <header class="bg-slate-900 border-b border-amber-500/30 px-3 py-2 flex justify-between items-center shrink-0 z-20">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm shadow-md shadow-amber-500/20">
+                <i class="fa-solid fa-bullhorn"></i>
+            </div>
+            <div>
+                <h1 class="text-xs font-black tracking-wide text-amber-400 uppercase leading-none">Course Camarguaise</h1>
+                <p id="header-subtitle" class="text-[10px] text-slate-400 font-medium">Nîmes • 11/10/2026 • Finale du Trophée des As</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button onclick="resetAllData()" class="bg-red-900/80 hover:bg-red-800 text-red-200 font-black text-[10px] px-2 py-1.5 rounded-lg border border-red-700/50 flex items-center gap-1 btn-touch-active uppercase tracking-wider" title="Réinitialiser toutes les données de la course">
+                <i class="fa-solid fa-trash-arrow-up"></i>
+                <span class="hidden sm:inline">RAZ</span>
+            </button>
+            <button onclick="saveAndExportHTML()" class="bg-blue-600 hover:bg-blue-700 text-white font-black text-[10px] px-2.5 py-1.5 rounded-lg shadow-md shadow-blue-600/20 flex items-center gap-1 btn-touch-active uppercase tracking-wider" title="Sauvegarder l'état actuel dans le fichier HTML">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span class="hidden sm:inline">Sauvegarder</span>
+            </button>
+            <button onclick="downloadBilanJPEG()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-[10px] px-2.5 py-1.5 rounded-lg shadow-md shadow-amber-500/20 flex items-center gap-1 btn-touch-active uppercase tracking-wider">
+                <i class="fa-solid fa-file-image"></i>
+                <span class="hidden sm:inline">Bilan JPEG</span>
+            </button>
+            <span id="status-badge" class="px-2 py-1 text-[10px] font-extrabold rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase tracking-wider">
+                Prêt
+            </span>
+        </div>
+    </header>
+
+    <!-- BANNIÈRE D'INFORMATIONS COURSE -->
+    <section class="bg-slate-900/90 border-b border-slate-800 px-3 py-1.5 flex items-center justify-between text-xs text-slate-300 shrink-0">
+        <div class="flex items-center gap-3 overflow-x-auto no-scrollbar py-0.5">
+            <div class="flex items-center gap-1 font-bold text-amber-400 shrink-0">
+                <i class="fa-solid fa-trophy text-[10px]"></i>
+                <span id="display-course-category" class="uppercase">As</span>
+            </div>
+            <div class="flex items-center gap-1 text-slate-300 shrink-0">
+                <i class="fa-solid fa-location-dot text-red-400 text-[10px]"></i>
+                <span id="display-course-location" class="font-medium">Nîmes</span>
+            </div>
+            <div class="flex items-center gap-1 text-slate-400 shrink-0">
+                <i class="fa-solid fa-calendar-days text-blue-400 text-[10px]"></i>
+                <span id="display-course-date" class="font-medium">11/10/2026</span>
+            </div>
+        </div>
+        <button onclick="toggleCourseInfoConfig()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-2 py-1 rounded-md border border-slate-700 flex items-center gap-1 shrink-0 ml-2">
+            <i class="fa-solid fa-pen-to-square"></i> Modifier
+        </button>
+    </section>
+
+    <!-- FORMULAIRE DE CONFIGURATION DE LA COURSE -->
+    <div id="course-config-panel" class="hidden bg-slate-900 border-b border-amber-500/40 p-3 text-xs space-y-2 z-10">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+                <label class="block text-[10px] text-slate-400 font-semibold mb-1">Catégorie de la course</label>
+                <select id="input-course-category" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-amber-400 font-bold focus:outline-none focus:border-amber-500">
+                    <option value="Ligue">Ligue</option>
+                    <option value="Avenir">Avenir</option>
+                    <option value="As" selected>Trophée des As</option>
+                    <option value="Taureaux jeunes">Taureaux jeunes</option>
+                    <option value="Étalons">Étalons</option>
+                    <option value="Vache cocardière">Vache cocardière</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] text-slate-400 font-semibold mb-1">Lieu / Arènes</label>
+                <input type="text" id="input-course-location" value="Nîmes" placeholder="Ex: Arles, Nîmes, Beaucaire..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-white font-medium focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+                <label class="block text-[10px] text-slate-400 font-semibold mb-1">Date de la course (Calendrier)</label>
+                <!-- Input de type date optimisé mobile ouvrant le calendrier natif tactile -->
+                <input type="date" id="input-course-date" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-white font-medium focus:outline-none focus:border-amber-500 cursor-pointer">
+            </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+            <button onclick="toggleCourseInfoConfig()" class="px-3 py-1 bg-slate-800 text-slate-400 rounded-lg font-bold text-[11px]">Annuler</button>
+            <button onclick="saveCourseInfo()" class="px-3 py-1 bg-amber-500 text-slate-950 rounded-lg font-black text-[11px] uppercase tracking-wider">Enregistrer</button>
+        </div>
+    </div>
+
+    <!-- SECTION CHRONO & TAUREAU EN PISTE -->
+    <section class="bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 px-3 pt-2 pb-3 border-b border-slate-800/80 shrink-0 shadow-lg z-10">
+        
+        <div class="flex items-center justify-between gap-2">
+            <div onclick="toggleTimeConfig()" class="bg-slate-950 border border-amber-500/30 rounded-2xl px-3 py-1.5 flex-1 grid grid-cols-2 gap-2 cursor-pointer active:border-amber-400 shadow-inner">
+                <div class="flex flex-col items-center border-r border-slate-800 pr-1">
+                    <span class="text-[9px] text-amber-500 font-extrabold uppercase tracking-widest flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-down-short-wide text-[8px]"></i> Restant
+                    </span>
+                    <span id="timer-display-desc" class="digital-font text-2xl sm:text-3xl font-black text-amber-400 tracking-wider leading-none my-0.5">
+                        15:00
+                    </span>
+                </div>
+                <div class="flex flex-col items-center pl-1">
+                    <span class="text-[9px] text-blue-400 font-extrabold uppercase tracking-widest flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-up-wide-short text-[8px]"></i> Écoulé
+                    </span>
+                    <span id="timer-display-asc" class="digital-font text-2xl sm:text-3xl font-black text-blue-400 tracking-wider leading-none my-0.5">
+                        00:00
+                    </span>
+                </div>
+            </div>
+
+            <button id="btn-start-pause" onclick="toggleTimer()" class="w-20 h-14 bg-emerald-600 active:bg-emerald-700 text-white font-black rounded-2xl shadow-lg shadow-emerald-600/30 flex flex-col items-center justify-center gap-0.5 btn-touch-active shrink-0">
+                <i class="fa-solid fa-play text-lg" id="icon-start-pause"></i>
+                <span id="text-start-pause" class="text-[9px] uppercase font-bold tracking-wider">Départ</span>
+            </button>
+
+            <div class="flex flex-col gap-1 shrink-0">
+                <button onclick="resetTimer()" class="w-10 h-6.5 bg-slate-800 active:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 flex items-center justify-center btn-touch-active" title="Remise à zéro">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button onclick="addExtraMinute()" class="w-10 h-6.5 bg-amber-500/20 active:bg-amber-500/30 text-amber-400 text-[10px] font-black rounded-xl border border-amber-500/30 flex items-center justify-center btn-touch-active">
+                    +1m
+                </button>
+            </div>
+        </div>
+
+        <div id="time-config-panel" class="hidden mt-2 p-2 bg-slate-900 rounded-xl border border-amber-500/40 text-xs flex items-center gap-2">
+            <span class="text-slate-300 font-semibold shrink-0">Durée :</span>
+            <input type="number" id="input-minutes" value="15" min="1" max="60" class="w-14 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-center font-bold text-amber-400">
+            <span class="text-slate-400">min</span>
+            <button onclick="setCustomTime()" class="ml-auto bg-amber-500 text-slate-950 font-bold px-3 py-1 rounded-lg">OK</button>
+        </div>
+
+        <div class="mt-2 bg-slate-950/90 border border-red-900/60 rounded-xl p-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 overflow-hidden flex-1">
+                <div id="active-bull-order-badge" class="w-7 h-7 rounded-lg bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-500 font-black text-xs shrink-0">
+                    #1
+                </div>
+                <div class="truncate">
+                    <div id="active-bull-display" class="text-xs font-black text-white uppercase truncate">
+                        AMIRAL <span class="text-red-400 font-medium text-[10px]">(Lautier N°659)</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-toggle-difficult" onclick="toggleDifficultBull()" class="px-2.5 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 btn-touch-active shrink-0 bg-slate-900 border-slate-700 text-slate-400">
+                <i class="fa-solid fa-skull"></i>
+                <span id="label-difficult">Difficile (x2)</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ZONE DE CONTENU PRINCIPALE -->
+    <main class="flex-1 overflow-y-auto no-scrollbar p-3 pb-24">
+
+        <!-- VIEW 1: ATTRIBUTES -->
+        <div id="view-attributes" class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy text-amber-500"></i> Attributs Camarguais
+                </h2>
+                <span id="total-attributes-value" class="text-xs font-bold text-emerald-400 bg-emerald-950/80 border border-emerald-800/80 px-2.5 py-0.5 rounded-full">
+                    Primes: 0 €
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2" id="attributes-container">
+                <!-- JS -->
+            </div>
+
+            <div class="glass-card rounded-2xl p-3 border border-slate-800 mt-3">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-ranking-star text-amber-400"></i> Classement Course Points
+                    </span>
+                    <button onclick="switchTab('tab-raseteurs')" class="text-[11px] text-amber-400 font-semibold">Gérer <i class="fa-solid fa-chevron-right text-[9px]"></i></button>
+                </div>
+                <div id="leaderboard-list" class="space-y-1.5">
+                    <!-- JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: RASETEURS & TOURNEURS -->
+        <div id="view-raseteurs" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-3.5 border border-slate-800 space-y-2">
+                <h2 class="text-sm font-black text-slate-100 flex items-center justify-between">
+                    <span><i class="fa-solid fa-user-plus text-blue-400 mr-1.5"></i> Ajouter un Acteur</span>
+                    <span id="raseteurs-count" class="text-[10px] bg-blue-950 text-blue-400 border border-blue-800 px-2 py-0.5 rounded-full font-bold">0 inscrits</span>
+                </h2>
+                <form onsubmit="event.preventDefault(); addRaseteur();" class="space-y-2">
+                    <div class="flex gap-2">
+                        <input type="text" id="input-raseteur-name" placeholder="Nom Prénom..." required class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <select id="select-raseteur-role" class="bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-300">
+                            <option value="Raseteur">Raseteur</option>
+                            <option value="Tourneur">Tourneur</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 font-bold mb-1 uppercase tracking-wider">Couleur du badge :</label>
+                        <div id="new-raseteur-color-picker" class="flex items-center gap-2 overflow-x-auto py-1">
+                            <!-- JS Color choices -->
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 active:bg-blue-700 text-white font-bold text-xs py-2 rounded-xl btn-touch-active uppercase tracking-wider">
+                        <i class="fa-solid fa-plus mr-1"></i> Ajouter l'acteur
+                    </button>
+                </form>
+            </div>
+
+            <div class="space-y-2" id="raseteurs-list">
+                <!-- JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 3: TROPHÉE / SAISIE ET POINTS AVANT COURSE -->
+        <div id="view-trophee" class="hidden space-y-4">
+            <!-- Bouton Téléchargement JPEG Trophée -->
+            <div class="flex justify-between items-center px-1">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy text-amber-500"></i> Classement Trophée
+                </h2>
+                <button onclick="downloadTropheeJPEG()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-[10px] px-2.5 py-1.5 rounded-lg shadow-md shadow-amber-500/20 flex items-center gap-1 btn-touch-active uppercase tracking-wider">
+                    <i class="fa-solid fa-file-image"></i>
+                    <span>Export JPEG Trophée</span>
+                </button>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3.5 border border-slate-800">
+                <h2 class="text-sm font-black text-slate-100 mb-2 flex items-center justify-between">
+                    <span><i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i> Ajouter au Trophée</span>
+                </h2>
+                <form onsubmit="event.preventDefault(); addRaseteurTrophee();" class="flex gap-2">
+                    <input type="text" id="input-trophee-name" placeholder="Nom Prénom du raseteur..." required class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                    <button type="submit" class="bg-amber-500 active:bg-amber-600 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl btn-touch-active shrink-0 uppercase">
+                        <i class="fa-solid fa-plus mr-1"></i> Ajouter
+                    </button>
+                </form>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3 border border-slate-800 space-y-2">
+                <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider px-1 mb-2 flex items-center justify-between">
+                    <span>Classement Trophée</span>
+                    <span class="text-[10px] text-slate-400 font-normal">Évolution des places</span>
+                </h3>
+                <div id="trophee-list" class="space-y-2">
+                    <!-- JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: BULL MANAGEMENT -->
+        <div id="view-bull" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-4 border border-red-900/50">
+                <h2 class="text-sm font-black text-red-400 mb-3 flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus-circle"></i> Enregistrer un Taureau
+                </h2>
+                <form onsubmit="event.preventDefault(); addBull();" class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1 font-semibold">Nom du Taureau *</label>
+                        <input type="text" id="input-bull-name" placeholder="Ex: Garlan, Aunis..." required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1 font-semibold">Manade *</label>
+                            <input type="text" id="input-bull-manade" placeholder="Ex: Saumade" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1 font-semibold">N° de Sortie</label>
+                            <input type="text" id="input-bull-num" placeholder="Ex: 812" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-red-600 active:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-lg shadow-red-950 btn-touch-active uppercase tracking-wider mt-1">
+                        <i class="fa-solid fa-plus mr-1"></i> Ajouter à la Liste
+                    </button>
+                </form>
+            </div>
+
+            <!-- Liste des Taureaux -->
+            <div class="space-y-2">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">Ordre de sortie de la course</h3>
+                <div id="bulls-list" class="space-y-2">
+                    <!-- JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 5: FULL HISTORY & EXPORT -->
+        <div id="view-history" class="hidden space-y-3">
+            <div class="flex justify-between items-center px-1">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                    <i class="fa-solid fa-list-ul text-amber-500 mr-1"></i> Historique des Actions
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button onclick="downloadBilanJPEG()" class="text-[11px] bg-amber-500 text-slate-950 px-2.5 py-1 rounded-lg font-black uppercase tracking-wider btn-touch-active">
+                        <i class="fa-solid fa-download mr-1"></i> Bilan JPEG
+                    </button>
+                    <button onclick="clearHistory()" class="text-[11px] text-red-400 font-semibold active:opacity-75">
+                        Effacer
+                    </button>
+                </div>
+            </div>
+            <div id="full-course-history" class="space-y-2">
+                <!-- JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-slate-900/95 border-t border-slate-800 backdrop-blur-lg px-2 py-1.5 flex justify-around items-center z-40">
+        <button id="tab-attributes" onclick="switchTab('tab-attributes')" class="flex flex-col items-center justify-center w-16 py-1 text-amber-400 font-bold transition">
+            <i class="fa-solid fa-ribbon text-lg mb-0.5"></i>
+            <span class="text-[9px] uppercase tracking-tight">Attributs</span>
+        </button>
+        <button id="tab-raseteurs" onclick="switchTab('tab-raseteurs')" class="flex flex-col items-center justify-center w-16 py-1 text-slate-400 font-bold transition">
+            <i class="fa-solid fa-users text-lg mb-0.5"></i>
+            <span class="text-[9px] uppercase tracking-tight">Raseteurs</span>
+        </button>
+        <button id="tab-trophee" onclick="switchTab('tab-trophee')" class="flex flex-col items-center justify-center w-16 py-1 text-slate-400 font-bold transition">
+            <i class="fa-solid fa-trophy text-lg mb-0.5"></i>
+            <span class="text-[9px] uppercase tracking-tight">Trophé</span>
+        </button>
+        <button id="tab-bull" onclick="switchTab('tab-bull')" class="flex flex-col items-center justify-center w-16 py-1 text-slate-400 font-bold transition">
+            <i class="fa-solid fa-cow text-lg mb-0.5"></i>
+            <span class="text-[9px] uppercase tracking-tight">Taureaux</span>
+        </button>
+        <button id="tab-history" onclick="switchTab('tab-history')" class="flex flex-col items-center justify-center w-16 py-1 text-slate-400 font-bold transition">
+            <i class="fa-solid fa-clock-rotate-left text-lg mb-0.5"></i>
+            <span class="text-[9px] uppercase tracking-tight">Fil / Bilan</span>
+        </button>
+    </nav>
+
+    <!-- MODAL ASSIGNATION DE L'ATTRIBUT -->
+    <div id="assign-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+        <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 shadow-2xl max-h-[90vh] flex flex-col">
+            
+            <div class="flex justify-between items-center mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-500 animate-ping"></span>
+                    <h3 id="modal-attribute-title" class="text-base font-black text-amber-400 uppercase">
+                        Levée d'attribut
+                    </h3>
+                </div>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-950 p-2.5 rounded-xl border border-amber-500/30 grid grid-cols-2 gap-2 mb-3 text-center">
+                <div>
+                    <span class="text-[10px] text-slate-400 font-semibold block">Temps restant :</span>
+                    <span id="modal-attribute-time-desc" class="text-xs font-black text-amber-400 font-mono">12m 34s</span>
+                </div>
+                <div class="border-l border-slate-800">
+                    <span class="text-[10px] text-slate-400 font-semibold block">Temps de course :</span>
+                    <span id="modal-attribute-time-asc" class="text-xs font-black text-blue-400 font-mono">02m 26s</span>
+                </div>
+            </div>
+
+            <div class="mb-3 flex-1 overflow-y-auto">
+                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                    Sélectionner le Raseteur :
+                </label>
+                <div id="modal-raseteurs-grid" class="grid grid-cols-2 gap-2">
+                    <!-- JS -->
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs text-slate-400 font-semibold mb-1">Valeur de la Prime (€)</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" id="modal-attribute-value" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm font-bold text-emerald-400 focus:outline-none focus:border-amber-500">
+                    <span class="text-slate-400 font-bold text-sm">€</span>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeModal()" class="flex-1 bg-slate-800 text-slate-300 py-3 rounded-xl font-bold text-xs btn-touch-active">Annuler</button>
+                <button onclick="confirmAttributeAssignment()" class="flex-2 bg-amber-500 active:bg-amber-600 text-slate-950 py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 btn-touch-active">
+                    <i class="fa-solid fa-check mr-1"></i> Valider
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEMPLATE CACHÉ POUR EXPORT BILAN COURSE JPEG -->
+    <div id="report-export-container" class="fixed top-[-9999px] left-[-9999px] w-[800px] bg-slate-950 text-white p-6 rounded-none font-sans border-4 border-amber-500">
+        <div class="border-b-2 border-amber-500/50 pb-4 mb-4 flex justify-between items-start">
+            <div>
+                <span class="text-amber-500 text-xs font-black uppercase tracking-widest block">FICHE OFFICIELLE - COURSE CAMARGUAISE</span>
+                <h1 id="rpt-course-title" class="text-2xl font-black text-white uppercase tracking-tight">BILAN DE LA COURSE</h1>
+                <div class="flex items-center gap-3 text-xs text-slate-300 font-medium mt-1">
+                    <span id="rpt-category" class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase">AS</span>
+                    <span id="rpt-location"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i> Nîmes</span>
+                    <span id="rpt-date"><i class="fa-solid fa-calendar text-blue-400 mr-1"></i> 11/10/2026</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs text-slate-400 block font-mono">Généré le</span>
+                <span id="rpt-generated-time" class="text-xs font-bold text-amber-400 font-mono">11/10/2026 15:30</span>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-sm font-black text-amber-400 uppercase tracking-wider mb-2 border-l-4 border-amber-500 pl-2">
+                1. CLASSEMENT DES RASETEURS & GAINS EN PRIMES
+            </h2>
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-900 text-slate-300 uppercase font-extrabold border-b border-slate-800">
+                        <th class="p-2">#</th>
+                        <th class="p-2">Raseteur</th>
+                        <th class="p-2 text-center">Points Course</th>
+                        <th class="p-2">Détail des Attributs Levés</th>
+                        <th class="p-2 text-right">Gains Primes (€)</th>
+                    </tr>
+                </thead>
+                <tbody id="rpt-raseteurs-table" class="divide-y divide-slate-800">
+                    <!-- JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mb-4">
+            <h2 class="text-sm font-black text-red-400 uppercase tracking-wider mb-2 border-l-4 border-red-500 pl-2">
+                2. PERFORMANCE DES TAUREAUX & ATTRIBUTS NON LEVÉS
+            </h2>
+            <div id="rpt-bulls-grid" class="space-y-3">
+                <!-- JS -->
+            </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 text-[10px] text-slate-500 flex justify-between items-center">
+            <span>Course Camarguaise Chrono App • Document officiel de course</span>
+            <span>Page 1 / 1</span>
+        </div>
+    </div>
+
+    <!-- TEMPLATE CACHÉ POUR EXPORT TROPHÉE JPEG -->
+    <div id="trophee-export-container" class="fixed top-[-9999px] left-[-9999px] w-[650px] bg-slate-950 text-white p-6 rounded-none font-sans border-4 border-amber-500">
+        <div class="border-b-2 border-amber-500/50 pb-4 mb-4 flex justify-between items-start">
+            <div>
+                <span class="text-amber-500 text-xs font-black uppercase tracking-widest block">FICHE OFFICIELLE - COURSE CAMARGUAISE</span>
+                <h1 class="text-2xl font-black text-white uppercase tracking-tight">CLASSEMENT OFFICIEL DU TROPHÉE</h1>
+                <div class="flex items-center gap-3 text-xs text-slate-300 font-medium mt-1">
+                    <span id="rpt-trophee-category" class="bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase">AS</span>
+                    <span id="rpt-trophee-location"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i> Nîmes</span>
+                    <span id="rpt-trophee-date"><i class="fa-solid fa-calendar text-blue-400 mr-1"></i> 11/10/2026</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs text-slate-400 block font-mono">Généré le</span>
+                <span id="rpt-trophee-generated-time" class="text-xs font-bold text-amber-400 font-mono">11/10/2026 15:30</span>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-900 text-slate-300 uppercase font-extrabold border-b border-slate-800">
+                        <th class="p-2.5 text-center">Rang</th>
+                        <th class="p-2.5 text-center">Évolution</th>
+                        <th class="p-2.5">Raseteur</th>
+                        <th class="p-2.5 text-center">Points Course</th>
+                        <th class="p-2.5 text-center">Points avant course</th>
+                        <th class="p-2.5 text-right">TOTAL POINTS</th>
+                    </tr>
+                </thead>
+                <tbody id="rpt-trophee-table" class="divide-y divide-slate-800">
+                    <!-- JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 text-[10px] text-slate-500 flex justify-between items-center">
+            <span>Course Camarguaise Chrono App • Document officiel du Trophée</span>
+            <span>Page 1 / 1</span>
+        </div>
+    </div>
+
+
+    <!-- SCRIPT APPLICATION -->
+    <script>
+        const STORAGE_KEY = 'camargue_course_app_data_v1';
+
+        // Palette de couleurs pour les raseteurs
+        const COLOR_PALETTE = [
+            { id: 'red', bg: 'bg-red-600', text: 'text-red-400', border: 'border-red-500', hex: '#ef4444' },
+            { id: 'blue', bg: 'bg-blue-600', text: 'text-blue-400', border: 'border-blue-500', hex: '#3b82f6' },
+            { id: 'emerald', bg: 'bg-emerald-600', text: 'text-emerald-400', border: 'border-emerald-500', hex: '#10b981' },
+            { id: 'amber', bg: 'bg-amber-500', text: 'text-amber-400', border: 'border-amber-500', hex: '#f59e0b' },
+            { id: 'purple', bg: 'bg-purple-600', text: 'text-purple-400', border: 'border-purple-500', hex: '#a855f7' },
+            { id: 'pink', bg: 'bg-pink-600', text: 'text-pink-400', border: 'border-pink-500', hex: '#ec4899' },
+            { id: 'cyan', bg: 'bg-cyan-500', text: 'text-cyan-400', border: 'border-cyan-500', hex: '#06b6d4' },
+            { id: 'orange', bg: 'bg-orange-600', text: 'text-orange-400', border: 'border-orange-500', hex: '#ea580c' },
+            { id: 'indigo', bg: 'bg-indigo-600', text: 'text-indigo-400', border: 'border-indigo-500', hex: '#6366f1' },
+            { id: 'teal', bg: 'bg-teal-500', text: 'text-teal-400', border: 'border-teal-500', hex: '#14b8a6' }
+        ];
+
+        let selectedNewRaseteurColor = COLOR_PALETTE[0].id;
+
+        let courseInfo = {
+            category: 'As',
+            location: 'Nîmes',
+            date: '2026-10-11'
+        };
+
+        let timerState = {
+            totalSeconds: 15 * 60,
+            remainingSeconds: 15 * 60,
+            elapsedSeconds: 0,
+            intervalId: null,
+            isRunning: false
+        };
+
+        let isDifficultBull = false;
+
+        let bulls = [
+            { id: 1, order: 1, name: 'AMIRAL', manade: 'Lautier', number: '659', active: true, history: [] },
+            { id: 2, order: 2, name: 'CASTELLA', manade: 'Saumade', number: '406', active: false, history: [] },
+            { id: 3, order: 3, name: 'CORAIL', manade: 'Rouquette', number: '729', active: false, history: [] },
+            { id: 4, order: 4, name: 'GALAVARD', manade: 'Cuillé Frères', number: '410', active: false, history: [] },
+            { id: 5, order: 5, name: 'LICHOU', manade: 'Rambier Cavallini', number: '332', active: false, history: [] },
+            { id: 6, order: 6, name: 'PRADEN', manade: 'Bon', number: '634', active: false, history: [] },
+            { id: 7, order: 7, name: 'ESTOUBLE (HP)', manade: 'Guillierme', number: '802', active: false, history: [] }
+        ];
+
+        let raseteurs = [
+            { id: 1, name: 'CADENAS Joachim', role: 'Raseteur', colorId: 'red', points: 0, manualPoints: 436.5, previousRank: 1, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 2, name: 'LOPEZ Lucas', role: 'Raseteur', colorId: 'blue', points: 0, manualPoints: 395.5, previousRank: 2, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 3, name: 'NAIM Yassin', role: 'Raseteur', colorId: 'emerald', points: 0, manualPoints: 322.5, previousRank: 3, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 4, name: 'CHANAT Maxence', role: 'Raseteur', colorId: 'amber', points: 0, manualPoints: 321.0, previousRank: 4, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 5, name: 'KATIF Zakaria', role: 'Raseteur', colorId: 'purple', points: 0, manualPoints: 313.0, previousRank: 5, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 6, name: 'MARIGNAN Vincent', role: 'Raseteur', colorId: 'pink', points: 0, manualPoints: 308.0, previousRank: 6, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 7, name: 'CHARRADE Tom', role: 'Raseteur', colorId: 'cyan', points: 0, manualPoints: 261.5, previousRank: 7, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 8, name: 'FELIX Vincent', role: 'Raseteur', colorId: 'orange', points: 0, manualPoints: 255.0, previousRank: 8, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 9, name: 'LEAL Léandro', role: 'Raseteur', colorId: 'indigo', points: 0, manualPoints: 234.5, previousRank: 9, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } },
+            { id: 10, name: 'OUKHARTI Ismael', role: 'Raseteur', colorId: 'teal', points: 0, manualPoints: 195.5, previousRank: 10, totalEarnings: 0, stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 } }
+        ];
+
+        let attributes = [
+            { id: 'coupe', type: 'coupe', name: 'Coupe de la cocarde', basePoints: 1, icon: 'fa-scissors', color: 'text-amber-400', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 10, pointsEarned: 0 },
+            { id: 'cocarde', type: 'cocarde', name: 'Cocarde', basePoints: 2, icon: 'fa-certificate', color: 'text-red-500', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 25, pointsEarned: 0 },
+            { id: 'cocarde_gland', type: 'cocarde_gland', name: 'Cocarde + Gland', basePoints: 3, icon: 'fa-layer-group', color: 'text-orange-400', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 35, pointsEarned: 0 },
+            { id: 'gland1', type: 'glands', name: '1er Gland', basePoints: 2, icon: 'fa-circle-dot', color: 'text-amber-400', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 25, pointsEarned: 0 },
+            { id: 'gland2', type: 'glands', name: '2ème Gland', basePoints: 2, icon: 'fa-circle-dot', color: 'text-amber-400', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 25, pointsEarned: 0 },
+            { id: 'ficelle1', type: 'ficelles', name: '1ère Ficelle', basePoints: 4, icon: 'fa-bars-staggered', color: 'text-slate-300', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 50, pointsEarned: 0 },
+            { id: 'ficelle2', type: 'ficelles', name: '2ème Ficelle', basePoints: 4, icon: 'fa-bars-staggered', color: 'text-slate-300', assignedTo: null, timeTakenDesc: null, timeTakenAsc: null, value: 50, pointsEarned: 0 }
+        ];
+
+        let historyLogs = [];
+        let pendingAttributeId = null;
+        let selectedRaseteurForModal = null;
+
+        function getColorObj(colorId) {
+            return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+        }
+
+        // --- ENREGISTREMENT DES RANGS ACTUELS AVANT TOUTE MODIFICATION DE POINTS ---
+        function snapshotRanks() {
+            const sorted = [...raseteurs]
+                .filter(r => r.role === 'Raseteur')
+                .sort((a, b) => ((b.points + (b.manualPoints || 0)) - (a.points + (a.manualPoints || 0))));
+
+            sorted.forEach((r, idx) => {
+                r.previousRank = idx + 1;
+            });
+        }
+
+        // --- GESTION DE LA SAUVEGARDE ET RESTAURATION LOCALSTORAGE ---
+        function autoSaveState() {
+            try {
+                const dataToSave = {
+                    courseInfo,
+                    timerState: {
+                        totalSeconds: timerState.totalSeconds,
+                        remainingSeconds: timerState.remainingSeconds,
+                        elapsedSeconds: timerState.elapsedSeconds
+                    },
+                    isDifficultBull,
+                    bulls,
+                    raseteurs,
+                    attributes,
+                    historyLogs
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+            } catch (e) {
+                console.error("Erreur de sauvegarde localStorage:", e);
+            }
+        }
+
+        function loadSavedState() {
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    if (parsed.courseInfo) courseInfo = parsed.courseInfo;
+                    if (parsed.timerState) {
+                        timerState.totalSeconds = parsed.timerState.totalSeconds ?? (15 * 60);
+                        timerState.remainingSeconds = parsed.timerState.remainingSeconds ?? (15 * 60);
+                        timerState.elapsedSeconds = parsed.timerState.elapsedSeconds ?? 0;
+                    }
+                    if (typeof parsed.isDifficultBull === 'boolean') isDifficultBull = parsed.isDifficultBull;
+                    if (parsed.bulls) bulls = parsed.bulls;
+                    if (parsed.raseteurs) {
+                        raseteurs = parsed.raseteurs.map((r, idx) => ({
+                            ...r,
+                            colorId: r.colorId || COLOR_PALETTE[idx % COLOR_PALETTE.length].id,
+                            manualPoints: r.manualPoints || 0,
+                            previousRank: r.previousRank || null
+                        }));
+                    }
+                    if (parsed.attributes) attributes = parsed.attributes;
+                    if (parsed.historyLogs) historyLogs = parsed.historyLogs;
+                }
+            } catch (e) {
+                console.error("Erreur de chargement localStorage:", e);
+            }
+        }
+
+        function resetAllData() {
+            if (confirm("Voulez-vous vraiment réinitialiser toutes les données de la course ? La sauvegarde locale sera effacée.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSavedState();
+            document.getElementById('input-course-date').value = courseInfo.date;
+            document.getElementById('input-course-category').value = courseInfo.category;
+            document.getElementById('input-course-location').value = courseInfo.location;
+            
+            const btn = document.getElementById('btn-toggle-difficult');
+            const lbl = document.getElementById('label-difficult');
+            if (isDifficultBull) {
+                btn.className = 'px-2.5 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 btn-touch-active shrink-0 bg-red-600 border-red-500 text-white shadow-lg shadow-red-600/40 animate-pulse';
+                lbl.innerText = 'Difficile (x2 ACTIF)';
+            } else {
+                btn.className = 'px-2.5 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 btn-touch-active shrink-0 bg-slate-900 border-slate-700 text-slate-400';
+                lbl.innerText = 'Difficile (x2)';
+            }
+
+            renderNewRaseteurColorPicker();
+            updateCourseInfoDisplay();
+            renderAll();
+        });
+
+        function renderNewRaseteurColorPicker() {
+            const container = document.getElementById('new-raseteur-color-picker');
+            if (!container) return;
+            container.innerHTML = COLOR_PALETTE.map(c => `
+                <button type="button" onclick="selectNewRaseteurColor('${c.id}')" class="w-7 h-7 rounded-full ${c.bg} shrink-0 flex items-center justify-center border-2 ${selectedNewRaseteurColor === c.id ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-75'}">
+                    ${selectedNewRaseteurColor === c.id ? '<i class="fa-solid fa-check text-white text-xs"></i>' : ''}
+                </button>
+            `).join('');
+        }
+
+        function selectNewRaseteurColor(colorId) {
+            selectedNewRaseteurColor = colorId;
+            renderNewRaseteurColorPicker();
+        }
+
+        function updateRaseteurColor(raseteurId, colorId) {
+            const r = raseteurs.find(ras => ras.id === raseteurId);
+            if (r) {
+                r.colorId = colorId;
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function renderAll() {
+            updateTimerDisplay();
+            renderActiveBullHeader();
+            renderAttributes();
+            renderBullsList();
+            renderRaseteurs();
+            renderLeaderboard();
+            renderTrophee();
+            renderHistory();
+        }
+
+        function saveAndExportHTML() {
+            autoSaveState();
+            let htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+            htmlContent = htmlContent.replace(
+                /let courseInfo = \{[\s\S]*?\};/,
+                `let courseInfo = ${JSON.stringify(courseInfo, null, 12)};`
+            );
+            htmlContent = htmlContent.replace(
+                /let bulls = \[[\s\S]*?\];/,
+                `let bulls = ${JSON.stringify(bulls, null, 12)};`
+            );
+            htmlContent = htmlContent.replace(
+                /let raseteurs = \[[\s\S]*?\];/,
+                `let raseteurs = ${JSON.stringify(raseteurs, null, 12)};`
+            );
+            htmlContent = htmlContent.replace(
+                /let attributes = \[[\s\S]*?\];/,
+                `let attributes = ${JSON.stringify(attributes, null, 12)};`
+            );
+            htmlContent = htmlContent.replace(
+                /let historyLogs = \[[\s\S]*?\];/,
+                `let historyLogs = ${JSON.stringify(historyLogs, null, 12)};`
+            );
+
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const link = document.createElement("a");
+            const cleanLocation = courseInfo.location.replace(/[^a-zA-Z0-9]/g, "_");
+            link.download = `gestionnaire_de_course_${cleanLocation}_${courseInfo.date}.html`;
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function toggleCourseInfoConfig() {
+            document.getElementById('course-config-panel').classList.toggle('hidden');
+        }
+
+        function saveCourseInfo() {
+            courseInfo.category = document.getElementById('input-course-category').value;
+            courseInfo.location = document.getElementById('input-course-location').value.trim() || 'Non spécifié';
+            
+            const rawDate = document.getElementById('input-course-date').value;
+            if (rawDate) {
+                courseInfo.date = rawDate;
+            }
+
+            updateCourseInfoDisplay();
+            toggleCourseInfoConfig();
+            autoSaveState();
+        }
+
+        function updateCourseInfoDisplay() {
+            document.getElementById('display-course-category').innerText = courseInfo.category;
+            document.getElementById('display-course-location').innerText = courseInfo.location;
+
+            const parts = courseInfo.date.split('-');
+            const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : courseInfo.date;
+            document.getElementById('display-course-date').innerText = formattedDate;
+
+            document.getElementById('header-subtitle').innerText = `${courseInfo.location} • ${formattedDate} • ${courseInfo.category}`;
+        }
+
+        function switchTab(tabId) {
+            const tabs = ['tab-attributes', 'tab-raseteurs', 'tab-trophee', 'tab-bull', 'tab-history'];
+            const views = ['view-attributes', 'view-raseteurs', 'view-trophee', 'view-bull', 'view-history'];
+
+            tabs.forEach((t, i) => {
+                const btn = document.getElementById(t);
+                const view = document.getElementById(views[i]);
+
+                if (btn && view) {
+                    if (t === tabId) {
+                        btn.classList.replace('text-slate-400', 'text-amber-400');
+                        view.classList.remove('hidden');
+                    } else {
+                        btn.classList.replace('text-amber-400', 'text-slate-400');
+                        view.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        function updateTimerDisplay() {
+            const minsDesc = Math.floor(timerState.remainingSeconds / 60);
+            const secsDesc = timerState.remainingSeconds % 60;
+            document.getElementById('timer-display-desc').innerText = `${String(minsDesc).padStart(2, '0')}:${String(secsDesc).padStart(2, '0')}`;
+
+            const minsAsc = Math.floor(timerState.elapsedSeconds / 60);
+            const secsAsc = timerState.elapsedSeconds % 60;
+            document.getElementById('timer-display-asc').innerText = `${String(minsAsc).padStart(2, '0')}:${String(secsAsc).padStart(2, '0')}`;
+        }
+
+        function toggleTimer() {
+            if (timerState.isRunning) {
+                clearInterval(timerState.intervalId);
+                timerState.isRunning = false;
+                document.getElementById('text-start-pause').innerText = 'Reprendre';
+                document.getElementById('icon-start-pause').className = 'fa-solid fa-play text-lg';
+                document.getElementById('btn-start-pause').className = 'w-20 h-14 bg-emerald-600 active:bg-emerald-700 text-white font-black rounded-2xl shadow-lg shadow-emerald-600/30 flex flex-col items-center justify-center gap-0.5 btn-touch-active shrink-0';
+                document.getElementById('status-badge').innerText = 'En Pause';
+                document.getElementById('status-badge').className = 'px-2 py-1 text-[10px] font-extrabold rounded-full bg-amber-950 text-amber-400 border border-amber-800 uppercase tracking-wider';
+                autoSaveState();
+            } else {
+                if (timerState.remainingSeconds <= 0) return;
+                timerState.isRunning = true;
+                document.getElementById('text-start-pause').innerText = 'Pause';
+                document.getElementById('icon-start-pause').className = 'fa-solid fa-pause text-lg';
+                document.getElementById('btn-start-pause').className = 'w-20 h-14 bg-amber-600 active:bg-amber-700 text-slate-950 font-black rounded-2xl shadow-lg shadow-amber-600/30 flex flex-col items-center justify-center gap-0.5 btn-touch-active shrink-0';
+                document.getElementById('status-badge').innerText = 'En Course';
+                document.getElementById('status-badge').className = 'px-2 py-1 text-[10px] font-extrabold rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 uppercase tracking-wider animate-pulse';
+
+                timerState.intervalId = setInterval(() => {
+                    if (timerState.remainingSeconds > 0) {
+                        timerState.remainingSeconds--;
+                        timerState.elapsedSeconds++;
+                        updateTimerDisplay();
+                        if (timerState.remainingSeconds % 5 === 0) autoSaveState();
+                    } else {
+                        clearInterval(timerState.intervalId);
+                        timerState.isRunning = false;
+                        document.getElementById('text-start-pause').innerText = 'Terminé';
+                        document.getElementById('status-badge').innerText = 'Fin';
+                        document.getElementById('status-badge').className = 'px-2 py-1 text-[10px] font-extrabold rounded-full bg-red-950 text-red-400 border border-red-800 uppercase tracking-wider';
+                        autoSaveState();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerState.intervalId);
+            timerState.isRunning = false;
+            timerState.remainingSeconds = timerState.totalSeconds;
+            timerState.elapsedSeconds = 0;
+            updateTimerDisplay();
+            document.getElementById('text-start-pause').innerText = 'Départ';
+            document.getElementById('icon-start-pause').className = 'fa-solid fa-play text-lg';
+            document.getElementById('btn-start-pause').className = 'w-20 h-14 bg-emerald-600 active:bg-emerald-700 text-white font-black rounded-2xl shadow-lg shadow-emerald-600/30 flex flex-col items-center justify-center gap-0.5 btn-touch-active shrink-0';
+            document.getElementById('status-badge').innerText = 'Prêt';
+            document.getElementById('status-badge').className = 'px-2 py-1 text-[10px] font-extrabold rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase tracking-wider';
+            autoSaveState();
+        }
+
+        function addExtraMinute() {
+            timerState.remainingSeconds += 60;
+            updateTimerDisplay();
+            autoSaveState();
+        }
+
+        function toggleTimeConfig() {
+            document.getElementById('time-config-panel').classList.toggle('hidden');
+        }
+
+        function setCustomTime() {
+            const mins = parseInt(document.getElementById('input-minutes').value) || 15;
+            timerState.totalSeconds = mins * 60;
+            resetTimer();
+            toggleTimeConfig();
+        }
+
+        function toggleDifficultBull() {
+            isDifficultBull = !isDifficultBull;
+            const btn = document.getElementById('btn-toggle-difficult');
+            const lbl = document.getElementById('label-difficult');
+
+            if (isDifficultBull) {
+                btn.className = 'px-2.5 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 btn-touch-active shrink-0 bg-red-600 border-red-500 text-white shadow-lg shadow-red-600/40 animate-pulse';
+                lbl.innerText = 'Difficile (x2 ACTIF)';
+            } else {
+                btn.className = 'px-2.5 py-1.5 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 btn-touch-active shrink-0 bg-slate-900 border-slate-700 text-slate-400';
+                lbl.innerText = 'Difficile (x2)';
+            }
+            renderAttributes();
+            autoSaveState();
+        }
+
+        // --- TAUREAUX & ATTRIBUTS ---
+        function renderActiveBullHeader() {
+            const sortedBulls = [...bulls].sort((a, b) => a.order - b.order);
+            const activeBull = sortedBulls.find(b => b.active) || sortedBulls[0];
+            if (activeBull) {
+                document.getElementById('active-bull-order-badge').innerText = `#${activeBull.order}`;
+                document.getElementById('active-bull-display').innerHTML = `${activeBull.name} <span class="text-red-400 font-medium text-[10px]">(${activeBull.manade} N°${activeBull.number})</span>`;
+            }
+        }
+
+        function renderBullsList() {
+            const container = document.getElementById('bulls-list');
+            bulls.sort((a, b) => a.order - b.order);
+
+            container.innerHTML = bulls.map((b, index) => `
+                <div class="glass-card rounded-2xl p-3 border ${b.active ? 'border-red-500/80 bg-red-950/20' : 'border-slate-800'} flex items-center justify-between shadow-md">
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <div class="flex flex-col gap-0.5">
+                            <button onclick="moveBullOrder(${index}, -1)" ${index === 0 ? 'disabled class="opacity-20 text-slate-600"' : 'class="text-slate-300 hover:text-amber-400 active:scale-125"'} title="Monter">
+                                <i class="fa-solid fa-chevron-up text-xs"></i>
+                            </button>
+                            <button onclick="moveBullOrder(${index}, 1)" ${index === bulls.length - 1 ? 'disabled class="opacity-20 text-slate-600"' : 'class="text-slate-300 hover:text-amber-400 active:scale-125"'} title="Descendre">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </button>
+                        </div>
+
+                        <span class="font-black text-xs px-2.5 py-1 rounded-xl ${b.active ? 'bg-red-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                            N° ${b.order}
+                        </span>
+                        <div>
+                            <div class="font-bold text-sm text-white uppercase flex items-center gap-2">
+                                ${b.name}
+                                ${b.active ? '<span class="text-[9px] bg-red-600 text-white font-extrabold px-1.5 py-0.2 rounded">EN PISTE</span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-400">Manade ${b.manade} (N°${b.number})</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        ${!b.active ? `
+                            <button onclick="setBullActive(${b.id})" class="text-xs bg-emerald-600/20 active:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 font-bold px-3 py-1.5 rounded-xl btn-touch-active">
+                                En piste
+                            </button>
+                        ` : ''}
+                        <button onclick="deleteBull(${b.id})" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-500 hover:text-red-400 flex items-center justify-center text-xs btn-touch-active">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function moveBullOrder(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= bulls.length) return;
+
+            const temp = bulls[index];
+            bulls[index] = bulls[newIndex];
+            bulls[newIndex] = temp;
+
+            bulls.forEach((b, idx) => {
+                b.order = idx + 1;
+            });
+
+            renderAll();
+            autoSaveState();
+        }
+
+        function addBull() {
+            const name = document.getElementById('input-bull-name').value.trim().toUpperCase();
+            const manade = document.getElementById('input-bull-manade').value.trim();
+            const number = document.getElementById('input-bull-num').value.trim() || '--';
+
+            if (name) {
+                const newOrder = bulls.length + 1;
+                bulls.push({ id: Date.now(), order: newOrder, name, manade, number, active: bulls.length === 0, history: [] });
+                document.getElementById('input-bull-name').value = '';
+                document.getElementById('input-bull-manade').value = '';
+                document.getElementById('input-bull-num').value = '';
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function setBullActive(bullId) {
+            bulls.forEach(b => b.active = (b.id === bullId));
+            attributes.forEach(a => {
+                a.assignedTo = null;
+                a.timeTakenDesc = null;
+                a.timeTakenAsc = null;
+                a.pointsEarned = 0;
+            });
+            if (isDifficultBull) toggleDifficultBull();
+            resetTimer();
+            renderAll();
+            autoSaveState();
+        }
+
+        function deleteBull(id) {
+            bulls = bulls.filter(b => b.id !== id);
+            bulls.forEach((b, idx) => {
+                b.order = idx + 1;
+            });
+            renderAll();
+            autoSaveState();
+        }
+
+        function renderAttributes() {
+            const container = document.getElementById('attributes-container');
+            let totalVal = 0;
+
+            container.innerHTML = attributes.map(attr => {
+                if (attr.assignedTo) totalVal += attr.value;
+                const pts = isDifficultBull ? (attr.basePoints * 2) : attr.basePoints;
+
+                const assignedRaseteurObj = attr.assignedTo ? raseteurs.find(r => r.name === attr.assignedTo) : null;
+                const raseteurColor = assignedRaseteurObj ? getColorObj(assignedRaseteurObj.colorId) : null;
+
+                return `
+                <div class="glass-card rounded-2xl p-2.5 border ${attr.assignedTo ? 'border-emerald-500/60 bg-emerald-950/20' : 'border-slate-800'} flex items-center justify-between gap-2 shadow-md">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-base ${attr.color} shrink-0">
+                            <i class="fa-solid ${attr.icon}"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-white flex items-center gap-1.5">
+                                ${attr.name}
+                                <span class="text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/30 px-1 py-0.2 rounded font-extrabold">
+                                    ${pts} pts ${isDifficultBull ? '(x2)' : ''}
+                                </span>
+                            </div>
+                            ${attr.assignedTo ? `
+                                <div class="text-[11px] text-emerald-400 font-bold flex items-center gap-1.5 mt-0.5">
+                                    <span class="w-2.5 h-2.5 rounded-full ${raseteurColor ? raseteurColor.bg : 'bg-emerald-400'} inline-block"></span>
+                                    <span>${attr.assignedTo}</span> 
+                                    <span class="text-[9px] text-slate-400 font-normal font-mono">(${attr.timeTakenAsc} /${attr.timeTakenDesc})</span>
+                                </div>
+                            ` : `
+                                <div class="text-[10px] text-slate-400">Prime: ${attr.value}€</div>
+                            `}
+                        </div>
+                    </div>
+
+                    ${attr.assignedTo ? `
+                        <button onclick="cancelAttributeAssignment('${attr.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-950/80 active:bg-red-900 border border-red-800 text-red-400 text-xs font-bold flex items-center gap-1 btn-touch-active shrink-0" title="Annuler cette levée">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Annuler</span>
+                        </button>
+                    ` : `
+                        <button onclick="openAssignModal('${attr.id}')" class="px-3 py-2 bg-amber-500 active:bg-amber-600 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-md shadow-amber-500/10 btn-touch-active shrink-0 flex items-center gap-1">
+                            <i class="fa-solid fa-hand-pointer"></i> Levé
+                        </button>
+                    `}
+                </div>
+            `;
+            }).join('');
+
+            document.getElementById('total-attributes-value').innerText = `Primes: ${totalVal} €`;
+        }
+
+        function openAssignModal(attrId) {
+            const attr = attributes.find(a => a.id === attrId);
+            if (!attr) return;
+
+            pendingAttributeId = attrId;
+            selectedRaseteurForModal = null;
+
+            const currentPts = isDifficultBull ? (attr.basePoints * 2) : attr.basePoints;
+            document.getElementById('modal-attribute-title').innerText = `Levée: ${attr.name} (${currentPts} pts)`;
+
+            const remSeconds = timerState.remainingSeconds;
+            const remMins = Math.floor(remSeconds / 60);
+            const remSecs = remSeconds % 60;
+            document.getElementById('modal-attribute-time-desc').innerText = `${String(remMins).padStart(2, '0')}m ${String(remSecs).padStart(2, '0')}s`;
+
+            const elSeconds = timerState.elapsedSeconds;
+            const elMins = Math.floor(elSeconds / 60);
+            const elSecs = elSeconds % 60;
+            document.getElementById('modal-attribute-time-asc').innerText = `${String(elMins).padStart(2, '0')}m ${String(elSecs).padStart(2, '0')}s`;
+
+            document.getElementById('modal-attribute-value').value = attr.value;
+
+            const grid = document.getElementById('modal-raseteurs-grid');
+            const onlyRaseteurs = raseteurs.filter(r => r.role === 'Raseteur');
+
+            if (onlyRaseteurs.length === 0) {
+                grid.innerHTML = `<p class="col-span-2 text-xs text-amber-400 italic p-2 bg-slate-950 rounded-xl border border-slate-800 text-center">Aucun raseteur disponible.</p>`;
+            } else {
+                grid.innerHTML = onlyRaseteurs.map(r => {
+                    const c = getColorObj(r.colorId);
+                    return `
+                    <button type="button" onclick="selectModalRaseteur('${r.name}', this)" class="modal-raseteur-btn p-2.5 bg-slate-950 border border-slate-800 rounded-xl text-left font-bold text-xs text-slate-200 active:border-amber-500 flex items-center justify-between gap-2 btn-touch-active">
+                        <div class="flex items-center gap-2 overflow-hidden">
+                            <span class="w-4 h-4 rounded-full ${c.bg} shrink-0 border border-white/20 shadow-sm"></span>
+                            <span class="truncate">${r.name}</span>
+                        </div>
+                        <i class="fa-solid fa-circle-check opacity-0 text-amber-400 shrink-0"></i>
+                    </button>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('assign-modal').classList.remove('hidden');
+        }
+
+        function selectModalRaseteur(name, el) {
+            selectedRaseteurForModal = name;
+            document.querySelectorAll('.modal-raseteur-btn').forEach(btn => {
+                btn.classList.remove('border-amber-500', 'bg-amber-500/10');
+                btn.querySelector('.fa-circle-check').classList.add('opacity-0');
+            });
+            el.classList.add('border-amber-500', 'bg-amber-500/10');
+            el.querySelector('.fa-circle-check').classList.remove('opacity-0');
+        }
+
+        function closeModal() {
+            document.getElementById('assign-modal').classList.add('hidden');
+            pendingAttributeId = null;
+            selectedRaseteurForModal = null;
+        }
+
+        function confirmAttributeAssignment() {
+            if (!pendingAttributeId || !selectedRaseteurForModal) {
+                alert('Veuillez sélectionner le raseteur.');
+                return;
+            }
+
+            snapshotRanks();
+
+            const customValue = parseInt(document.getElementById('modal-attribute-value').value) || 0;
+            const attr = attributes.find(a => a.id === pendingAttributeId);
+            const activeBull = bulls.find(b => b.active) || { id: 0, name: 'Inconnu', history: [] };
+            const ptsEarned = isDifficultBull ? (attr.basePoints * 2) : attr.basePoints;
+
+            if (attr) {
+                const remMins = Math.floor(timerState.remainingSeconds / 60);
+                const remSecs = timerState.remainingSeconds % 60;
+                const elMins = Math.floor(timerState.elapsedSeconds / 60);
+                const elSecs = timerState.elapsedSeconds % 60;
+
+                attr.assignedTo = selectedRaseteurForModal;
+                attr.timeTakenDesc = `${String(remMins).padStart(2, '0')}m${String(remSecs).padStart(2, '0')}s`;
+                attr.timeTakenAsc = `${String(elMins).padStart(2, '0')}m${String(elSecs).padStart(2, '0')}s`;
+                attr.value = customValue;
+                attr.pointsEarned = ptsEarned;
+
+                const r = raseteurs.find(ras => ras.name === selectedRaseteurForModal);
+                if (r) {
+                    r.points += ptsEarned;
+                    r.totalEarnings += customValue;
+                    if (!r.stats) r.stats = { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 };
+                    r.stats[attr.type] = (r.stats[attr.type] || 0) + 1;
+                }
+
+                if (activeBull.history) {
+                    activeBull.history.push({
+                        attrId: attr.id,
+                        attrName: attr.name,
+                        raseteur: selectedRaseteurForModal,
+                        timeAsc: attr.timeTakenAsc,
+                        value: customValue,
+                        pts: ptsEarned
+                    });
+                }
+
+                const logId = Date.now();
+                addLogHistory(logId, attr.id, `<strong>${attr.name}</strong> (${ptsEarned} pts - ${customValue}€) levé par <strong>${selectedRaseteurForModal}</strong> à ${attr.timeTakenAsc} sur ${activeBull.name}`);
+            }
+
+            closeModal();
+            renderAll();
+            autoSaveState();
+        }
+
+        function cancelAttributeAssignment(attrId) {
+            snapshotRanks();
+
+            const attr = attributes.find(a => a.id === attrId);
+            if (attr && attr.assignedTo) {
+                const raseteurName = attr.assignedTo;
+                const r = raseteurs.find(ras => ras.name === raseteurName);
+
+                if (r) {
+                    if (r.points >= attr.pointsEarned) r.points -= attr.pointsEarned;
+                    if (r.totalEarnings >= attr.value) r.totalEarnings -= attr.value;
+                    if (r.stats && r.stats[attr.type] > 0) r.stats[attr.type]--;
+                }
+
+                bulls.forEach(b => {
+                    if (b.history) {
+                        b.history = b.history.filter(h => h.attrId !== attr.id);
+                    }
+                });
+
+                addLogHistory(Date.now(), null, `<span class="text-red-400 font-bold"><i class="fa-solid fa-ban mr-1"></i> ANNULATION :</span> Levée de <strong>${attr.name}</strong> par <strong>${raseteurName}</strong> annulée.`);
+
+                attr.assignedTo = null;
+                attr.timeTakenDesc = null;
+                attr.timeTakenAsc = null;
+                attr.pointsEarned = 0;
+
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-list');
+            // Tri uniquement basé sur les points de course
+            const sorted = [...raseteurs].filter(r => r.role === 'Raseteur').sort((a, b) => (b.points || 0) - (a.points || 0));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic text-xs text-center py-1">Aucun raseteur.</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map((r, index) => {
+                const st = r.stats || { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 };
+                const coursePts = r.points || 0;
+                const c = getColorObj(r.colorId);
+
+                return `
+                <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-lg flex items-center justify-center font-black text-[10px] ${index === 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                                ${index + 1}
+                            </span>
+                            <span class="w-3 h-3 rounded-full ${c.bg} shrink-0"></span>
+                            <span class="font-bold text-slate-200">${r.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/80">${r.totalEarnings || 0} €</span>
+                            <span class="font-black text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">${coursePts} pts</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1 text-[10px] pt-1 border-t border-slate-900/80">
+                        <span class="bg-amber-950/50 text-amber-400 px-1.5 py-0.5 rounded border border-amber-800/40 font-medium">Coupe: <b>${st.coupe}</b></span>
+                        <span class="bg-red-950/50 text-red-400 px-1.5 py-0.5 rounded border border-red-800/40 font-medium">Cocarde: <b>${st.cocarde}</b></span>
+                        <span class="bg-orange-950/50 text-orange-400 px-1.5 py-0.5 rounded border border-orange-800/40 font-medium">Coc+Gland: <b>${st.cocarde_gland}</b></span>
+                        <span class="bg-amber-950/50 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/40 font-medium">Glands: <b>${st.glands}</b></span>
+                        <span class="bg-slate-900 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700/60 font-medium">Ficelles: <b>${st.ficelles}</b></span>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // --- TROPHÉE & GESTION DES POINTS AVANT COURSE ---
+        function addRaseteurTrophee() {
+            snapshotRanks();
+
+            const name = document.getElementById('input-trophee-name').value.trim();
+            if (name) {
+                const nextColorIndex = raseteurs.length % COLOR_PALETTE.length;
+                raseteurs.push({ 
+                    id: Date.now(), 
+                    name, 
+                    role: 'Raseteur', 
+                    colorId: COLOR_PALETTE[nextColorIndex].id,
+                    points: 0,
+                    manualPoints: 0,
+                    previousRank: null,
+                    totalEarnings: 0,
+                    stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 }
+                });
+                document.getElementById('input-trophee-name').value = '';
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function updateManualPoints(raseteurId, delta) {
+            snapshotRanks();
+
+            const r = raseteurs.find(ras => ras.id === raseteurId);
+            if (r) {
+                r.manualPoints = (r.manualPoints || 0) + delta;
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function renderTrophee() {
+            const container = document.getElementById('trophee-list');
+            if (!container) return;
+
+            const sorted = [...raseteurs]
+                .filter(r => r.role === 'Raseteur')
+                .sort((a, b) => ((b.points + (b.manualPoints || 0)) - (a.points + (a.manualPoints || 0))));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic text-xs text-center py-3">Aucun raseteur dans le Trophée.</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map((r, index) => {
+                const currentRank = index + 1;
+                const prevRank = r.previousRank;
+                let trendIcon = '<span class="text-slate-500 text-xs font-bold px-1.5" title="Pas de changement">—</span>';
+
+                if (prevRank !== null && prevRank !== undefined) {
+                    const diff = prevRank - currentRank;
+                    if (diff > 0) {
+                        trendIcon = `<span class="text-emerald-400 text-xs font-black flex items-center gap-0.5 bg-emerald-950/60 border border-emerald-800/80 px-1.5 py-0.5 rounded-md" title="Gagné ${diff} place(s)"><i class="fa-solid fa-arrow-up"></i>${diff}</span>`;
+                    } else if (diff < 0) {
+                        trendIcon = `<span class="text-red-400 text-xs font-black flex items-center gap-0.5 bg-red-950/60 border border-red-800/80 px-1.5 py-0.5 rounded-md" title="Perdu ${Math.abs(diff)} place(s)"><i class="fa-solid fa-arrow-down"></i>${Math.abs(diff)}</span>`;
+                    }
+                }
+
+                const coursePts = r.points || 0;
+                const manualPts = r.manualPoints || 0;
+                const totalPts = coursePts + manualPts;
+                const c = getColorObj(r.colorId);
+
+                return `
+                    <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs ${index === 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                                    ${currentRank}
+                                </span>
+                                ${trendIcon}
+                                <span class="w-3.5 h-3.5 rounded-full ${c.bg} shrink-0"></span>
+                                <span class="font-bold text-white text-sm">${r.name}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-black text-base text-amber-400">${totalPts} pts</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-900/80 text-[11px]">
+                            <div class="flex gap-3 text-slate-400">
+                                <span>Course: <b class="text-emerald-400">${coursePts}</b></span>
+                                <span>Avant course: <b class="text-amber-400">${manualPts > 0 ? '+' + manualPts : manualPts}</b></span>
+                            </div>
+                            
+                            <div class="flex items-center gap-1">
+                                <button onclick="updateManualPoints(${r.id}, -1)" class="w-7 h-7 bg-slate-900 active:bg-slate-800 border border-slate-700 text-slate-300 font-bold rounded-lg flex items-center justify-center btn-touch-active">
+                                    -1
+                                </button>
+                                <button onclick="updateManualPoints(${r.id}, 1)" class="w-7 h-7 bg-amber-500/20 active:bg-amber-500/40 border border-amber-500/40 text-amber-400 font-bold rounded-lg flex items-center justify-center btn-touch-active">
+                                    +1
+                                </button>
+                                <button onclick="updateManualPoints(${r.id}, 5)" class="px-2 h-7 bg-amber-500 active:bg-amber-600 text-slate-950 font-black rounded-lg flex items-center justify-center btn-touch-active text-[10px]">
+                                    +5
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRaseteurs() {
+            const list = document.getElementById('raseteurs-list');
+            document.getElementById('raseteurs-count').innerText = `${raseteurs.length} inscrits`;
+
+            list.innerHTML = raseteurs.map(r => {
+                const st = r.stats || { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 };
+                const coursePts = r.points || 0;
+                const c = getColorObj(r.colorId);
+
+                return `
+                <div class="glass-card rounded-2xl p-3 border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full ${c.bg} shrink-0 border border-white/20"></span>
+                            <div>
+                                <div class="font-bold text-sm text-white">${r.name}</div>
+                                <div class="text-xs text-slate-400">${r.role} • <span class="text-amber-400 font-bold">${coursePts} point(s) course</span> • <span class="text-emerald-400 font-bold">${r.totalEarnings || 0} €</span></div>
+                            </div>
+                        </div>
+                        <button onclick="deleteRaseteur(${r.id})" class="w-8 h-8 rounded-xl bg-slate-950 text-slate-500 hover:text-red-400 flex items-center justify-center text-xs btn-touch-active">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+
+                    <!-- Sélecteur de couleur pour cet acteur -->
+                    <div class="flex items-center gap-1.5 pt-1 border-t border-slate-900/60">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase mr-1">Couleur :</span>
+                        ${COLOR_PALETTE.map(cp => `
+                            <button type="button" onclick="updateRaseteurColor(${r.id}, '${cp.id}')" class="w-5 h-5 rounded-full ${cp.bg} shrink-0 border ${r.colorId === cp.id ? 'border-white scale-110 shadow-sm' : 'border-transparent opacity-60'}"></button>
+                        `).join('')}
+                    </div>
+
+                    ${r.role === 'Raseteur' ? `
+                    <div class="grid grid-cols-5 gap-1 text-[10px] text-center pt-2 border-t border-slate-800/80">
+                        <div class="bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block font-semibold">Coupe</span>
+                            <span class="text-amber-400 font-black text-xs">${st.coupe}</span>
+                        </div>
+                        <div class="bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block font-semibold">Cocarde</span>
+                            <span class="text-red-400 font-black text-xs">${st.cocarde}</span>
+                        </div>
+                        <div class="bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block font-semibold">Coc+Gl</span>
+                            <span class="text-orange-400 font-black text-xs">${st.cocarde_gland}</span>
+                        </div>
+                        <div class="bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block font-semibold">Glands</span>
+                            <span class="text-amber-300 font-black text-xs">${st.glands}</span>
+                        </div>
+                        <div class="bg-slate-950/80 p-1 rounded-lg border border-slate-800">
+                            <span class="text-slate-400 block font-semibold">Ficelles</span>
+                            <span class="text-slate-300 font-black text-xs">${st.ficelles}</span>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            }).join('');
+        }
+
+        function addRaseteur() {
+            snapshotRanks();
+
+            const name = document.getElementById('input-raseteur-name').value.trim();
+            const role = document.getElementById('select-raseteur-role').value;
+
+            if (name) {
+                raseteurs.push({ 
+                    id: Date.now(), 
+                    name, 
+                    role, 
+                    colorId: selectedNewRaseteurColor,
+                    points: 0,
+                    manualPoints: 0,
+                    previousRank: null,
+                    totalEarnings: 0,
+                    stats: { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 }
+                });
+                document.getElementById('input-raseteur-name').value = '';
+                
+                // Pré-sélectionner la couleur suivante pour la commodité
+                const currentIndex = COLOR_PALETTE.findIndex(c => c.id === selectedNewRaseteurColor);
+                selectedNewRaseteurColor = COLOR_PALETTE[(currentIndex + 1) % COLOR_PALETTE.length].id;
+                renderNewRaseteurColorPicker();
+
+                renderAll();
+                autoSaveState();
+            }
+        }
+
+        function deleteRaseteur(id) {
+            snapshotRanks();
+            raseteurs = raseteurs.filter(r => r.id !== id);
+            renderAll();
+            autoSaveState();
+        }
+
+        function addLogHistory(id, attributeId, htmlText) {
+            historyLogs.unshift({ id, attributeId, text: htmlText });
+            renderHistory();
+            autoSaveState();
+        }
+
+        function cancelFromHistory(logId, attributeId) {
+            if (attributeId) {
+                cancelAttributeAssignment(attributeId);
+            }
+            historyLogs = historyLogs.filter(log => log.id !== logId);
+            renderHistory();
+            autoSaveState();
+        }
+
+        function renderHistory() {
+            const fullList = document.getElementById('full-course-history');
+            if (historyLogs.length === 0) {
+                fullList.innerHTML = `<p class="text-slate-500 italic text-xs text-center py-6">Aucune action enregistrée.</p>`;
+                return;
+            }
+            fullList.innerHTML = historyLogs.map(log => `
+                <div class="glass-card p-3 rounded-xl border border-slate-800 text-xs text-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex-1">${log.text}</div>
+                    ${log.attributeId ? `
+                        <button onclick="cancelFromHistory(${log.id}, '${log.attributeId}')" class="px-2 py-1 bg-red-950/80 hover:bg-red-900 border border-red-800 text-red-400 rounded-lg text-[10px] font-bold shrink-0 btn-touch-active">
+                            <i class="fa-solid fa-rotate-left mr-0.5"></i> Annuler
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            historyLogs = [];
+            renderHistory();
+            autoSaveState();
+        }
+
+        function downloadBilanJPEG() {
+            document.getElementById('rpt-category').innerText = courseInfo.category.toUpperCase();
+            document.getElementById('rpt-location').innerHTML = `<i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ${courseInfo.location}`;
+            
+            const parts = courseInfo.date.split('-');
+            const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : courseInfo.date;
+            document.getElementById('rpt-date').innerHTML = `<i class="fa-solid fa-calendar text-blue-400 mr-1"></i> ${formattedDate}`;
+
+            document.getElementById('rpt-generated-time').innerText = new Date().toLocaleString('fr-FR');
+
+            const rptTable = document.getElementById('rpt-raseteurs-table');
+            const sortedRaseteurs = [...raseteurs].filter(r => r.role === 'Raseteur').sort((a, b) => (b.points || 0) - (a.points || 0));
+
+            if (sortedRaseteurs.length === 0) {
+                rptTable.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-500 italic">Aucun raseteur participant.</td></tr>`;
+            } else {
+                rptTable.innerHTML = sortedRaseteurs.map((r, i) => {
+                    const st = r.stats || { coupe: 0, cocarde: 0, cocarde_gland: 0, glands: 0, ficelles: 0 };
+                    let detailsList = [];
+                    if (st.coupe > 0) detailsList.push(`${st.coupe} Coupe(s)`);
+                    if (st.cocarde > 0) detailsList.push(`${st.cocarde} Cocarde(s)`);
+                    if (st.cocarde_gland > 0) detailsList.push(`${st.cocarde_gland} Cocarde+Gland`);
+                    if (st.glands > 0) detailsList.push(`${st.glands} Gland(s)`);
+                    if (st.ficelles > 0) detailsList.push(`${st.ficelles} Ficelle(s)`);
+
+                    const coursePts = r.points || 0;
+
+                    return `
+                        <tr class="hover:bg-slate-900/50">
+                            <td class="p-2 font-black text-amber-400">${i + 1}</td>
+                            <td class="p-2 font-bold text-white">${r.name}</td>
+                            <td class="p-2 text-center font-bold text-amber-300">${coursePts} pts</td>
+                            <td class="p-2 text-slate-300">${detailsList.length > 0 ? detailsList.join(' • ') : '<span class="text-slate-600">Aucun attribut</span>'}</td>
+                            <td class="p-2 text-right font-black text-emerald-400">${r.totalEarnings || 0} €</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const rptBulls = document.getElementById('rpt-bulls-grid');
+            const sortedBulls = [...bulls].sort((a, b) => a.order - b.order);
+
+            if (sortedBulls.length === 0) {
+                rptBulls.innerHTML = `<p class="text-slate-500 italic text-center">Aucun taureau dans la course.</p>`;
+            } else {
+                rptBulls.innerHTML = sortedBulls.map(b => {
+                    const takenAttrIds = (b.history || []).map(h => h.attrId);
+                    const unraisedAttrs = attributes.filter(a => !takenAttrIds.includes(a.id));
+
+                    return `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                            <div class="flex justify-between items-center mb-1.5 border-b border-slate-800 pb-1">
+                                <div class="font-black text-sm text-white">
+                                    <span class="text-red-500 font-bold">#${b.order}</span> ${b.name} 
+                                    <span class="text-xs font-medium text-slate-400">(${b.manade} N°${b.number})</span>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${takenAttrIds.length === 7 ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-emerald-950 text-emerald-400 border border-emerald-800'}">
+                                    ${takenAttrIds.length === 7 ? 'Dépouillé' : `${unraisedAttrs.length} attribut(s) rentré(s)`}
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase block mb-0.5">Attributs levés :</span>
+                                    ${b.history && b.history.length > 0 ? `
+                                        <ul class="space-y-0.5 text-[11px] text-slate-300">
+                                            ${b.history.map(h => `
+                                                <li><i class="fa-solid fa-check text-emerald-400 text-[9px] mr-1"></i> <b>${h.attrName}</b> (${h.value}€) par ${h.raseteur} à ${h.timeAsc}</li>
+                                            `).join('')}
+                                        </ul>
+                                    ` : '<span class="text-slate-600 italic text-[11px]">Aucun attribut levé</span>'}
+                                </div>
+
+                                <div class="border-l border-slate-800 pl-2">
+                                    <span class="text-[10px] text-red-400 font-bold uppercase block mb-0.5"><i class="fa-solid fa-shield-cat mr-1"></i> Attributs RENTRÉS (Non levés) :</span>
+                                    ${unraisedAttrs.length > 0 ? `
+                                        <ul class="space-y-0.5 text-[11px] text-amber-300">
+                                            ${unraisedAttrs.map(u => `
+                                                <li><i class="fa-solid fa-xmark text-red-500 text-[9px] mr-1"></i> ${u.name} (Valeur: ${u.value}€)</li>
+                                            `).join('')}
+                                        </ul>
+                                    ` : '<span class="text-emerald-500 font-bold text-[11px]">Taureau entièrement dépouillé !</span>'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const exportContainer = document.getElementById('report-export-container');
+            
+            html2canvas(exportContainer, {
+                backgroundColor: '#020617',
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const cleanLocation = courseInfo.location.replace(/[^a-zA-Z0-9]/g, '_');
+                link.download = `Bilan_Course_${courseInfo.category}_${cleanLocation}_${courseInfo.date}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+            }).catch(err => {
+                console.error("Erreur d'exportation JPEG:", err);
+                alert("Erreur lors de la génération de l'image JPEG.");
+            });
+        }
+
+        // --- EXPORTATION JPEG SPÉCIFIQUE AU TROPHÉE ---
+        function downloadTropheeJPEG() {
+            document.getElementById('rpt-trophee-category').innerText = courseInfo.category.toUpperCase();
+            document.getElementById('rpt-trophee-location').innerHTML = `<i class="fa-solid fa-location-dot text-red-500 mr-1"></i> ${courseInfo.location}`;
+
+            const parts = courseInfo.date.split('-');
+            const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : courseInfo.date;
+            document.getElementById('rpt-trophee-date').innerHTML = `<i class="fa-solid fa-calendar text-blue-400 mr-1"></i> ${formattedDate}`;
+
+            document.getElementById('rpt-trophee-generated-time').innerText = new Date().toLocaleString('fr-FR');
+
+            const rptTable = document.getElementById('rpt-trophee-table');
+            const sortedRaseteurs = [...raseteurs]
+                .filter(r => r.role === 'Raseteur')
+                .sort((a, b) => ((b.points + (b.manualPoints || 0)) - (a.points + (a.manualPoints || 0))));
+
+            if (sortedRaseteurs.length === 0) {
+                rptTable.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-slate-500 italic">Aucun raseteur dans le Trophée.</td></tr>`;
+            } else {
+                rptTable.innerHTML = sortedRaseteurs.map((r, i) => {
+                    const currentRank = i + 1;
+                    const prevRank = r.previousRank;
+                    let trendText = '<span class="text-slate-500">—</span>';
+
+                    if (prevRank !== null && prevRank !== undefined) {
+                        const diff = prevRank - currentRank;
+                        if (diff > 0) {
+                            trendText = `<span class="text-emerald-400 font-black">+${diff} place(s)</span>`;
+                        } else if (diff < 0) {
+                            trendText = `<span class="text-red-400 font-black">-${Math.abs(diff)} place(s)</span>`;
+                        }
+                    }
+
+                    const coursePts = r.points || 0;
+                    const manualPts = r.manualPoints || 0;
+                    const totalPts = coursePts + manualPts;
+
+                    return `
+                        <tr class="hover:bg-slate-900/50 border-b border-slate-800/60">
+                            <td class="p-2.5 text-center font-black text-amber-400 text-sm">#${currentRank}</td>
+                            <td class="p-2.5 text-center font-bold">${trendText}</td>
+                            <td class="p-2.5 font-bold text-white">${r.name}</td>
+                            <td class="p-2.5 text-center font-bold text-emerald-400">${coursePts} pts</td>
+                            <td class="p-2.5 text-center font-bold text-amber-400">${manualPts > 0 ? '+' + manualPts : manualPts} pts</td>
+                            <td class="p-2.5 text-right font-black text-amber-400 text-sm">${totalPts} pts</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const exportContainer = document.getElementById('trophee-export-container');
+
+            html2canvas(exportContainer, {
+                backgroundColor: '#020617',
+                scale: 2
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const cleanLocation = courseInfo.location.replace(/[^a-zA-Z0-9]/g, '_');
+                link.download = `Classement_Trophee_${courseInfo.category}_${cleanLocation}_${courseInfo.date}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+            }).catch(err => {
+                console.error("Erreur d'exportation JPEG du Trophée:", err);
+                alert("Erreur lors de la génération de l'image JPEG du Trophée.");
+            });
+        }
+    </script>
+</body>
+</html>
